@@ -12,6 +12,7 @@ Interactive learning and research tools of the V-Able Cognitive Science Lab (Rec
 | Örneklem Büyüklüğü Hesaplayıcı / Sample Size Calculator | https://emrecumali-cogsci.github.io/vable-araclar/orneklem/ |
 | Tek Denekli Araştırma Analiz Aracı / Single-Case Design Analyzer | https://emrecumali-cogsci.github.io/vable-araclar/tek-denekli/ |
 | LSL Yöntem Merkezi / LSL Methods Hub | https://emrecumali-cogsci.github.io/vable-araclar/lsl/ |
+| Fonksiyonel Nöroanatomi / Functional Neuroanatomy | https://emrecumali-cogsci.github.io/vable-araclar/noroanatomi/ |
 
 ## Nasıl atıf yapılır / How to cite
 
@@ -27,6 +28,7 @@ Cumalı, E. (2026). *V-Able Web Araçları* (Sürüm 1.0.0) [Yazılım]. V-Able 
   - three.js: MIT.
   - Tek denekli analiz / single-case analysis: yöntemler SingleCaseES ve scdhlm/lmeInfo (GPL-3) R paketleriyle aynıdır, JavaScript'te yeniden yazılmıştır / methods follow these R packages, re-implemented in JavaScript; doğrulama / validation: `tek-denekli/dogrulama/`.
   - Beyin yüzeyleri ve atlas etiketleri / brain surfaces and atlas labels: FreeSurfer fsaverage5 ve Desikan-Killiany atlası, ENIGMA Toolbox üzerinden / via the ENIGMA Toolbox (BSD-3).
+  - Fonksiyonel Nöroanatomi görselleri / images: `noroanatomi/img/` içindeki preparat görselleri yapay zekâ ile üretilmiş illüstrasyonlardır, gerçek doku fotoğrafı değildir / are AI-generated illustrations, not photographs of real tissue. Gerçek preparat fotoğrafları / real specimen photographs: John A. Beal, PhD, LSU Health Sciences Center Shreveport (CC BY 2.5), Wikimedia Commons'tan bağlantıyla yüklenir / loaded by link from Wikimedia Commons.
   - Yazı tipleri / fonts: Unbounded, Instrument Sans, JetBrains Mono (SIL OFL 1.1).
 - **Kayıt verileri / Recording data:** Pilot EEG ve göz takibi örnek kayıtları laboratuvarda alınmış deneme kayıtlarıdır; hiçbir araştırma çalışmasına ait değildir ve yalnızca eğitim amaçlı gösterilir. / The pilot EEG and eye-tracking samples are test recordings made in the lab; they belong to no research study and are shown for educational purposes only.
 
