@@ -168,3 +168,6 @@ html.embedded .lhead p{font-size:.92rem}
 @media (max-width:600px){.fullscreen-link{font-size:0}.fullscreen-link::after{content:"↗";font-size:1.1rem} .bar .id{min-width:0;flex:1} .etitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .bar .lab span{display:none} .plabel{display:none} html.embedded .bar img{width:32px}}
 @media (prefers-reduced-motion:reduce){.meter i{transition:none}.pin.on::after{animation:none}}
 html.embedded body>header.wrap{width:100%;min-width:0}
+.ftip{position:absolute;z-index:6;pointer-events:none;background:rgba(4,12,25,.92);border:1px solid var(--line-2);border-radius:8px;padding:.25rem .55rem;font:600 .78rem var(--body);color:var(--fg);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.ftip i{width:8px;height:8px;border-radius:50%}
+.ftip small{font:600 .6rem var(--mono);color:var(--dim);letter-spacing:.08em}

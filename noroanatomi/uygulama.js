@@ -1,7 +1,7 @@
 /* Fonksiyonel Nöroanatomi · uygulama (MIT) — V-Able Bilişsel Bilimler Laboratuvarı */
 (() => {
 'use strict';
-const {SYS, IMG, MAP, S, L, UI} = window.NA;
+const {SYS, IMG, MAP, S, L, UI, FOC} = window.NA;
 const $ = id => document.getElementById(id);
 const embedded = document.documentElement.classList.contains('embedded');
 const qs = new URLSearchParams(location.search);
@@ -112,7 +112,7 @@ function renderStage() {
   let note = '';
   if (I.kind === 'ai') note = `<span class="ai">${t('ai')}</span>`;
   else if (I.kind === 'real') note = `<span class="realtag">${t('realNote')}</span> · ${t('source')}: <a href="${I.page}" target="_blank" rel="noopener">${esc(T(I.credit))}</a>`;
-  else note = `<span class="dim">${t('model3d')}</span>`;
+  else note = `<span class="dim">${t('model3d')}</span>` + (window.FOCUS ? `<br><span class="dim">${t('focusNote')} · <a href="https://www.focusatlas.org" target="_blank" rel="noopener">focusatlas.org</a></span>` : '');
   $('note').innerHTML = note;
   if (EDIT) renderEdit();
 }
@@ -342,6 +342,37 @@ const Viewer = (() => {
     scene.add(stem); schem.stem = {obj: stem, c: new T3.Vector3(...toS(-7, -37, -54)), mat: sm};
   }
 
+  /* FOCUS derin yapılar ve lif yolları (Friedrich ve ark., 2026; MGB Open Access License 1.0) */
+  const focus = [];   // {id,h,sys,kind,obj,mat,c}
+  if (window.FOCUS && FOC) {
+    const F = window.FOCUS;
+    F.nuc.forEach(n => {
+      const meta = FOC[n.id]; if (!meta) return;
+      const q = dec(n.v, Int16Array), f = dec(n.f, Uint16Array), p = new Float32Array(n.nv * 3);
+      for (let i = 0; i < n.nv; i++) p.set(toS(q[3 * i] / 100, q[3 * i + 1] / 100, q[3 * i + 2] / 100), 3 * i);
+      const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(p, 3)); g.setIndex(new T3.BufferAttribute(f, 1)); g.computeVertexNormals();
+      const m = new T3.Mesh(g, wet({color: new T3.Color(meta.c).convertSRGBToLinear()}, false));
+      g.computeBoundingSphere(); m.visible = false; scene.add(m);
+      focus.push({id: n.id, h: n.h === 'm' ? 'lh' : n.h, mid: n.h === 'm', sys: meta.sys, obj: m, mat: m.material, c: g.boundingSphere.center.clone()});
+    });
+    const merge = T3.BufferGeometryUtils && (T3.BufferGeometryUtils.mergeBufferGeometries || T3.BufferGeometryUtils.mergeGeometries);
+    F.tr.forEach(t => {
+      const meta = FOC[t.id]; if (!meta || !merge) return;
+      const q = dec(t.v, Int16Array), geos = [];
+      for (let k = 0; k < t.n; k++) {
+        const pts = []; for (let j = 0; j < t.p; j++) { const o = 3 * (k * t.p + j); pts.push(new T3.Vector3(...toS(q[o] / 100, q[o + 1] / 100, q[o + 2] / 100))); }
+        geos.push(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts), t.p * 2, .32, 5, false));
+      }
+      const g = merge(geos); geos.forEach(x => x.dispose());
+      const m = new T3.Mesh(g, wet({color: new T3.Color('#efe3cc').convertSRGBToLinear(), roughness: .3}, false));
+      g.computeBoundingSphere(); m.visible = false; scene.add(m);
+      focus.push({id: t.id, h: t.h, sys: meta.sys, tract: true, obj: m, mat: m.material, c: g.boundingSphere.center.clone()});
+    });
+    // FOCUS pallidum (GPe/GPi) varsa ENIGMA pallidum gizlenir / hide ENIGMA pallidum when FOCUS GPe/GPi exist
+    if (focus.some(x => x.id === 'GPi')) subs.forEach(m => { if (m.userData.name === 'pallidum') m.userData.off = true; });
+  }
+  const focusOf = id => { const g = S[id] && S[id].g3; return g && g.focus ? g.focus : []; };
+
   /* bağlantı noktaları / anchors per structure and hemisphere */
   const anchors = {};
   Object.entries(S).forEach(([id, s]) => {
@@ -356,6 +387,7 @@ const Viewer = (() => {
     });
     else if (s.g3.sub) { const names = [].concat(s.g3.sub); ['lh', 'rh'].forEach(h => { const m = subs.find(x => x.userData.name === names[0] && x.userData.h === h); if (m) anchors[id][h] = {p: m.userData.c.clone(), kind: 'deep'}; }); }
     else if (s.g3.sch) { const c = schem[s.g3.sch].c; anchors[id].lh = {p: c.clone(), kind: 'sch'}; anchors[id].rh = {p: new T3.Vector3(-c.x, c.y, c.z), kind: 'sch'}; }
+    else if (s.g3.focus) ['lh', 'rh'].forEach(h => { const it = focus.find(x => x.id === s.g3.focus[0] && (x.h === h || x.mid)); if (it) anchors[id][h] = {p: it.c.clone(), kind: 'deep'}; });
   });
 
   /* işlev renkleri / function colours for the current lesson */
@@ -372,6 +404,7 @@ const Viewer = (() => {
     const put = (mat, sy) => { c.set(SYS[sy].c); if (sy !== cur) c.lerp(grey, .62); c.convertSRGBToLinear(); mat.userData.u.uFC.value.set(c.r, c.g, c.b); };
     subs.forEach(m => put(m.material, SUBSYS[m.userData.name]));
     put(schem.cerebellum.mat, 'bg'); put(schem.stem.mat, 'motor');
+    focus.forEach(x => put(x.mat, x.sys));
   }
   let hlId = null;
   function applyHighlight() {
@@ -381,6 +414,8 @@ const Viewer = (() => {
     const subNames = g && g.sub ? [].concat(g.sub) : [];
     subs.forEach(m => setHl(m.material, subNames.includes(m.userData.name)));
     Object.entries(schem).forEach(([k, o]) => setHl(o.mat, !!(g && g.sch === k)));
+    const fset = g && g.focus ? g.focus : [];
+    focus.forEach(x => setHl(x.mat, fset.includes(x.id)));
     cmat.userData.need = true;
   }
   function setHl(mat, on) { mat.userData.u.uHl.value = on ? 1 : 0; }
@@ -416,9 +451,19 @@ const Viewer = (() => {
     if (c.keep === 'rh') { clip.normal.set(1, 0, 0); clip.constant = 0; } else { clip.normal.set(-1, 0, 0); clip.constant = 400; }
     const deepOn = c.deep;
     cmat.transparent = deepOn; cmat.opacity = deepOn ? .16 : 1; cmat.depthWrite = !deepOn; cmat.needsUpdate = true;
-    subs.forEach(m => m.visible = deepOn || c.keep === 'rh');
+    subs.forEach(m => m.visible = (deepOn || c.keep === 'rh') && !(deepOn && m.userData.off));
+    // FOCUS yüklüyse derin görünümde ENIGMA yapıları yarı saydam: içteki küçük çekirdekler görünsün
+    const seeThru = deepOn && focus.length > 0;
+    subs.forEach(m => { m.material.transparent = seeThru; m.material.opacity = seeThru ? .42 : 1; m.material.depthWrite = !seeThru; m.material.needsUpdate = true; });
+    focusVis();
     schem.cerebellum.obj.visible = true; schem.stem.obj.visible = true;
     $('v3bar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+  }
+  // derin görünümde yalnızca dersle ilgili FOCUS yapıları / in deep view show only lesson-relevant FOCUS items
+  function focusVis() {
+    const deepOn = P[preset].deep, l = L[st.li], want = new Set();
+    l.s.forEach(id => focusOf(id).forEach(f => want.add(f)));
+    focus.forEach(x => x.obj.visible = deepOn && (x.sys === l.sys || want.has(x.id)));
   }
   api.setPreset = p => setPreset(p);
   api.setSplit = s => { uni.uSplit.value = s; };
@@ -426,7 +471,7 @@ const Viewer = (() => {
   api.pinsChanged = () => {};
   api.show = on => {
     active = on; canvasBox.hidden = !on;
-    if (on) { lessonColours(); hlId = st.sel; applyHighlight(); resize(); }
+    if (on) { lessonColours(); hlId = st.sel; applyHighlight(); focusVis(); resize(); }
   };
 
   function resize() {
@@ -460,6 +505,20 @@ const Viewer = (() => {
       b.classList.toggle('hid', !vis);
     });
   }
+  // FOCUS yapı adı ipucu / hover label for FOCUS structures
+  const tip = document.createElement('div'); tip.className = 'ftip'; tip.hidden = true; canvasBox.appendChild(tip);
+  const hray = new T3.Raycaster(), mp = new T3.Vector2();
+  renderer.domElement.addEventListener('pointermove', e => {
+    if (!active || !focus.length || !P[preset].deep) { tip.hidden = true; return; }
+    const r = renderer.domElement.getBoundingClientRect(); mp.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    hray.setFromCamera(mp, cam); const vis = focus.filter(x => x.obj.visible).map(x => x.obj);
+    const hit = hray.intersectObjects(vis, false)[0];
+    if (!hit) { tip.hidden = true; return; }
+    const it = focus.find(x => x.obj === hit.object), meta = FOC[it.id];
+    tip.innerHTML = `<i style="background:${SYS[it.sys].c}"></i>${esc(T(meta.n))}<small>${t('focusHover')}</small>`;
+    tip.style.left = (e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 10) + 'px'; tip.hidden = false;
+  });
+  renderer.domElement.addEventListener('pointerleave', () => tip.hidden = true);
   const clock = new T3.Clock();
   (function loop() {
     requestAnimationFrame(loop);
